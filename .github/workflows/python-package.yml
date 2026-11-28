@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +48,8 @@ jobs:
     # Installs released versions one by one (each an upgrade over the previous),
     # then upgrades to the wheel built from this commit. After every step, import
     # the package and parse a CAP file from outside the checkout.
-    #  - legacy: last 5 releases on an older runner/Python (3.9 is not published
-    #    for ubuntu-latest, 26.04).
+    #  - legacy: last 5 releases on an older runner/Python (3.11, the oldest
+    #    supported version, on ubuntu-24.04).
     #  - latest: latest release only, on the current runner/Python.
     name: upgrade (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -59,10 +59,10 @@ jobs:
         include:
           - name: legacy
             os: ubuntu-24.04
-            python-version: "3.9"
+            python-version: "3.11"
             releases: 5
-            # releases pin lxml 4.5.0-4.6.3; only 4.6.3 has a 3.9 wheel, so install deps once and skip the pins
-            deps: "lxml==4.6.3 python-dateutil chardet"
+            # releases pin lxml 4.5.0-4.6.3; 4.6.3 has no 3.11 wheel, so seed with 4.9.4 and skip the pins
+            deps: "lxml==4.9.4 python-dateutil chardet"
           - name: latest
             os: ubuntu-latest
             python-version: "3.13"
