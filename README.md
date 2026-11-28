@@ -82,7 +82,7 @@ This will install necessary dependencies, and run the included tests.
 
 ## Publishing
 
-Releases are automatic. Bump `version` in `setup.py` and merge to `master`. Once the `build` (lint, tests on Python 3.10-3.13) and `upgrade` (installs recent PyPI releases in turn, then this commit's wheel, and smoke-tests each) jobs pass, the `publish` job:
+Releases are automatic. Bump `version` in `setup.py` and merge to `master`. Once the `build` (lint, tests on Python 3.11-3.13) and `upgrade` (installs recent PyPI releases in turn, then this commit's wheel, and smoke-tests each) jobs pass, the `publish` job:
 
 1. Checks whether a `v<version>` tag already exists. If it does, the job does nothing, so merges that don't bump the version are skipped.
 2. Builds the package and uploads it to PyPI using [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC). No API token or secret is stored in the repo; the `pypi` GitHub environment is what PyPI trusts.
