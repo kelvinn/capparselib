@@ -1,0 +1,11 @@
+id: py-subprocess-shell-true
+language: Python
+severity: error
+message: subprocess called with shell=True. Pass an argument list instead to avoid shell injection.
+note: If the command includes untrusted input, shell=True allows command injection.
+rule:
+  all:
+    - kind: call
+    - regex: "^subprocess\\.(run|call|check_call|check_output|Popen)\\("
+    - has:
+        regex: "shell\\s*=\\s*True"
