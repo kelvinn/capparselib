@@ -39,6 +39,8 @@ jobs:
         run: inv clean build package install
       - name: Test
         run: inv unit
+      - name: Test the review rules
+        run: python -m unittest discover .github/scripts -p '*_test.py'
       - name: Upload coverage
         # Coveralls rejects concurrent matrix uploads with 422 intermittently; don't fail the build on it
         continue-on-error: true

@@ -27,10 +27,17 @@ Runtime deps are in `src/requirements-base.txt` (`lxml`, `python-dateutil`, `cha
 ## Conventions and gotchas
 
 - Style: flake8, max line length 160 (`tox.ini` and `inv flake8`), max complexity 10.
-- CI (`.github/workflows/python-package.yml`) tests Python 3.11–3.13 and publishes to PyPI on a GitHub release. Releases require bumping `version` in `setup.py`. Avoid syntax newer than 3.11.
+- CI (`.github/workflows/python-package.yml`) tests Python 3.11–3.13. A push to `master` publishes to PyPI and creates the GitHub release when `version` in `setup.py` has no tag yet. Avoid syntax newer than 3.11.
 - `parse_alert` mutates the lxml objects' `__dict__` in place; keys not in the mapping are logged at info level and left unmapped in info dicts.
 - Errors are raised as bare `Exception("Invalid XML")` / `Exception("Error objectifying XML")`; tests may rely on this.
 - `recover=True` makes lxml tolerate bad XML; `dirty_invalid_xml_hacks` strips `<references />` which breaks validation.
 - RSS is the fallback type in `determine_cap_type` and is marked unfinished (`get_alert_list` returns nothing for it).
 - When adding support for a new feed/profile, add a fixture to `tests/resources/` and a case in `tests/tests.py`.
 - `__init__.py` at repo root and in `src/` is intentional for the packaging layout.
+
+## Pull requests and merging
+
+- Open pull requests against `master`. GitHub auto-merges them (squash) once the required checks pass (`review`, the `build` and `upgrade` jobs, Semgrep and CodeQL) and every review thread is resolved.
+- Never merge with the admin bypass, push to `master`, or change the branch ruleset. Only the repository owner does that.
+- `review` blocks high-risk PRs and serious bugs. The fixed rules are in `.github/scripts/review_policy.py`, and include any change to the version in `setup.py`. A person merges these. Do not work around the rating.
+- `.github/workflows/fix.yml` pushes up to 3 repair commits when a check goes red, so pull before pushing again.

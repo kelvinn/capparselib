@@ -1,0 +1,34 @@
+name: Auto-Merge
+
+# Turns on GitHub auto-merge. GitHub then squash-merges once the branch ruleset is satisfied: every required
+# check green (including "review") and every review thread resolved. This workflow never merges by itself.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [master]
+
+permissions: {}
+
+jobs:
+  enable:
+    name: enable-auto-merge
+    # Same-repo PRs from the owner, Claude branches and Dependabot. Never forks. PRs built from issue text or
+    # production errors are left for a person.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      !startsWith(github.event.pull_request.head.ref, 'claude/issue-') &&
+      !startsWith(github.event.pull_request.head.ref, 'autofix/') &&
+      (github.event.pull_request.user.login == github.repository_owner ||
+       github.event.pull_request.user.login == 'dependabot[bot]' ||
+       startsWith(github.event.pull_request.head.ref, 'claude/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          # A personal token: a merge made with GITHUB_TOKEN would not trigger push workflows on main.
+          GH_TOKEN: ${{ secrets.DEPENDABOT_REPAIR_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "::error::DEPENDABOT_REPAIR_TOKEN is not set"; exit 1; }
+          gh pr merge "$PR_URL" --auto --squash
