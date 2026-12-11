@@ -1,0 +1,10 @@
+id: py-tls-verify-disabled
+language: Python
+severity: error
+message: TLS certificate verification is disabled (verify=False). Keep verification on and fix the trust store instead.
+rule:
+  all:
+    - kind: call
+    - regex: "^(requests|httpx)\\.\\w+\\("
+    - has:
+        regex: "verify\\s*=\\s*False"

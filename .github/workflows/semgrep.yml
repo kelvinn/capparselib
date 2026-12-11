@@ -52,3 +52,25 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+
+  ast-grep:
+    name: ast-grep
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Pinned so a new release cannot change results unannounced.
+      - name: Install ast-grep
+        run: npm install --global "@ast-grep/cli@0.51.3"
+
+      - name: Run ast-grep
+        run: ast-grep scan -c security/ast-grep/sgconfig.yml --error
