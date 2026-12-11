@@ -12,6 +12,7 @@ import chardet
 from io import open
 from parameterized import parameterized
 from src.parsers import CAPParser
+from src.smoke_helper import clamp
 
 
 TEST_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -335,3 +336,10 @@ class TestChinaCMAOfficialXSD(unittest.TestCase):
         self.assertEqual(1, len(result))
         self.assertEqual("15058141600000_20210726033528", result[0]["cap_id"])
         self.assertEqual("2021-07-26T03:35:28+08:00", result[0]["cap_sent"])
+
+
+class TestSmokeHelper(unittest.TestCase):
+    def test_clamp_limits_to_range(self):
+        self.assertEqual(clamp(5, 0, 10), 5)
+        self.assertEqual(clamp(-3, 0, 10), 0)
+        self.assertEqual(clamp(42, 0, 10), 10)
