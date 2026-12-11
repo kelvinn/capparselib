@@ -12,7 +12,8 @@ permissions: {}
 jobs:
   enable:
     name: enable-auto-merge
-    # Same-repo PRs from the owner, Claude branches and Dependabot. Never forks. PRs built from issue text or
+    # Same-repo PRs from the owner and Dependabot only. This repo is public, so nobody else's PR is ever merged
+    # automatically, whatever the branch is called. Never forks. PRs built from issue text or
     # production errors are left for a person.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -20,8 +21,7 @@ jobs:
       !startsWith(github.event.pull_request.head.ref, 'claude/issue-') &&
       !startsWith(github.event.pull_request.head.ref, 'autofix/') &&
       (github.event.pull_request.user.login == github.repository_owner ||
-       github.event.pull_request.user.login == 'dependabot[bot]' ||
-       startsWith(github.event.pull_request.head.ref, 'claude/'))
+       github.event.pull_request.user.login == 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
