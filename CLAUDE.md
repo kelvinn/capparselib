@@ -37,7 +37,7 @@ Runtime deps are in `src/requirements-base.txt` (`lxml`, `python-dateutil`, `cha
 
 ## Pull requests and merging
 
-- Open pull requests against `master`. GitHub auto-merges them (squash) once the required checks pass (`review`, the `build` and `upgrade` jobs, Semgrep and CodeQL) and every review thread is resolved.
+- Open pull requests against `master`. GitHub auto-merges them (squash) when the owner or Dependabot opened them (never anyone else, this repo is public) once the required checks pass (`review`, the `build` and `upgrade` jobs, Semgrep and CodeQL) and every review thread is resolved.
 - Never merge with the admin bypass, push to `master`, or change the branch ruleset. Only the repository owner does that.
 - `review` blocks high-risk PRs and serious bugs. The fixed rules are in `.github/scripts/review_policy.py`, and include any change to the version in `setup.py`. A person merges these. Do not work around the rating.
 - `.github/workflows/fix.yml` pushes up to 3 repair commits when a check goes red, so pull before pushing again.
