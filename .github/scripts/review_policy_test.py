@@ -72,10 +72,11 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(reasons(pr_author=policy.DEPENDABOT, files=[(".github/workflows/ci.yml", 3)],
                                 commits=[commit()], patch_for=lambda p: patch))
 
-    def test_major_bumps(self):
-        for message in ["Bump x from 1.9.0 to 2.0.0", "update-type: version-update:semver-major", "Bump the group"]:
+    def test_major_bumps_are_allowed(self):
+        for message in ["Bump x from 1.9.0 to 2.0.0", "update-type: version-update:semver-major"]:
             with self.subTest(message=message):
-                self.assertTrue(reasons(pr_author=policy.DEPENDABOT, title="Bump", commits=[commit(message=message)]))
+                self.assertEqual(reasons(pr_author=policy.DEPENDABOT, title="Bump", commits=[commit(message=message)]), [])
+        self.assertTrue(reasons(pr_author=policy.DEPENDABOT, title="Bump", commits=[commit(message="Bump the group")]))
         self.assertEqual(
             reasons(pr_author=policy.DEPENDABOT, title="Bump",
                     commits=[commit(message="update-type: version-update:semver-patch")]),

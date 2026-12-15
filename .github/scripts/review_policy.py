@@ -126,11 +126,10 @@ def rule_reasons(*, pr_author, head_ref, title, files, commits, patch_for, fix_f
         reasons.append("built from issue text or production error data")
 
     if pr_author == DEPENDABOT:
-        major = has_major_bump(title, [c.get("commit", {}).get("message", "") for c in commits])
-        if major:
-            reasons.append("major dependency version bump")
-        elif major is None:
-            reasons.append("could not tell whether this is a major version bump")
+        # Major bumps are allowed: the other checks and Claude's review still apply.
+        # Only a bump whose versions cannot be read blocks.
+        if has_major_bump(title, [c.get("commit", {}).get("message", "") for c in commits]) is None:
+            reasons.append("could not tell which dependency versions changed")
 
     for path in fix_files:
         if TEST_OR_CHECK_CONFIG.search(path):
