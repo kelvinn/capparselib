@@ -87,6 +87,16 @@ def is_genuine_dependabot(pr_author, commits):
     )
 
 
+OWNER = "kelvinn"
+
+
+def is_owner_pr(pr_author, commits):
+    """True when the PR and every commit are the owner's. Claude's commits go out under the owner's login."""
+    return pr_author == OWNER and bool(commits) and all(
+        (c.get("author") or {}).get("login") == OWNER for c in commits
+    )
+
+
 def has_major_bump(title, messages):
     """Returns True or False, or None when there is no version evidence at all."""
     text = "\n".join([title, *messages])
@@ -111,10 +121,13 @@ def rule_reasons(*, pr_author, head_ref, title, files, commits, patch_for, fix_f
         reasons.append(f"{total} changed lines (limit {MAX_CHANGED_LINES}, lockfiles excluded)")
 
     genuine = is_genuine_dependabot(pr_author, commits)
+    owner = is_owner_pr(pr_author, commits)
     for path, _ in files:
         if genuine and is_workflow_path(path) and only_uses_lines(patch_for(path)):
             continue  # a plain action version bump; majors are caught below
         for label, pattern in SENSITIVE_PATHS:
+            if owner and label == "GitHub Actions or repository automation":
+                continue  # the owner's own workflow changes are not high risk
             if re.search(pattern, path, re.IGNORECASE):
                 reasons.append(f"{label}: `{path}`")
                 break

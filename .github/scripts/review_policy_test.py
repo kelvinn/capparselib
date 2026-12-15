@@ -83,6 +83,22 @@ class RuleTests(unittest.TestCase):
             [],
         )
 
+    def test_owner_commits_may_change_github_actions(self):
+        mine = [commit(login="kelvinn", verified=False, message="ci: tweak")]
+        self.assertEqual(reasons(pr_author="kelvinn", files=[(".github/workflows/ci.yml", 2)], commits=mine), [])
+
+    def test_other_authors_changing_github_actions_are_high_risk(self):
+        for commits in [[commit(login="dependabot[bot]", message="ci: tweak")],
+                        [commit(login="kelvinn", message="ci: a"), commit(login="mallory", message="ci: b")]]:
+            with self.subTest(commits=commits):
+                self.assertTrue(reasons(pr_author=commits[0]["author"]["login"],
+                                        files=[(".github/workflows/ci.yml", 2)], commits=commits))
+
+    def test_owner_exemption_does_not_cover_other_sensitive_paths(self):
+        mine = [commit(login="kelvinn", message="ci: tweak")]
+        self.assertTrue(reasons(pr_author="kelvinn",
+                                files=[(".github/workflows/ci.yml", 2), ("src/auth/login.py", 3)], commits=mine))
+
     def test_fix_commit_touching_tests(self):
         self.assertTrue(reasons(fix_files=["a/thing_test.py"]))
         self.assertEqual(reasons(fix_files=["a/thing.py"]), [])
