@@ -72,15 +72,32 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(reasons(pr_author=policy.DEPENDABOT, files=[(".github/workflows/ci.yml", 3)],
                                 commits=[commit()], patch_for=lambda p: patch))
 
-    def test_major_bumps(self):
-        for message in ["Bump x from 1.9.0 to 2.0.0", "update-type: version-update:semver-major", "Bump the group"]:
+    def test_major_bumps_are_allowed(self):
+        for message in ["Bump x from 1.9.0 to 2.0.0", "update-type: version-update:semver-major"]:
             with self.subTest(message=message):
-                self.assertTrue(reasons(pr_author=policy.DEPENDABOT, title="Bump", commits=[commit(message=message)]))
+                self.assertEqual(reasons(pr_author=policy.DEPENDABOT, title="Bump", commits=[commit(message=message)]), [])
+        self.assertTrue(reasons(pr_author=policy.DEPENDABOT, title="Bump", commits=[commit(message="Bump the group")]))
         self.assertEqual(
             reasons(pr_author=policy.DEPENDABOT, title="Bump",
                     commits=[commit(message="update-type: version-update:semver-patch")]),
             [],
         )
+
+    def test_owner_commits_may_change_github_actions(self):
+        mine = [commit(login="kelvinn", verified=False, message="ci: tweak")]
+        self.assertEqual(reasons(pr_author="kelvinn", files=[(".github/workflows/ci.yml", 2)], commits=mine), [])
+
+    def test_other_authors_changing_github_actions_are_high_risk(self):
+        for commits in [[commit(login="dependabot[bot]", message="ci: tweak")],
+                        [commit(login="kelvinn", message="ci: a"), commit(login="mallory", message="ci: b")]]:
+            with self.subTest(commits=commits):
+                self.assertTrue(reasons(pr_author=commits[0]["author"]["login"],
+                                        files=[(".github/workflows/ci.yml", 2)], commits=commits))
+
+    def test_owner_exemption_does_not_cover_other_sensitive_paths(self):
+        mine = [commit(login="kelvinn", message="ci: tweak")]
+        self.assertTrue(reasons(pr_author="kelvinn",
+                                files=[(".github/workflows/ci.yml", 2), ("src/auth/login.py", 3)], commits=mine))
 
     def test_fix_commit_touching_tests(self):
         self.assertTrue(reasons(fix_files=["a/thing_test.py"]))
