@@ -97,6 +97,14 @@ def is_owner_pr(pr_author, commits):
     )
 
 
+def is_genuine_dependabot(pr_author, commits):
+    return pr_author == DEPENDABOT and bool(commits) and all(
+        (c.get("author") or {}).get("login") == DEPENDABOT
+        and c.get("commit", {}).get("verification", {}).get("verified") is True
+        for c in commits
+    )
+
+
 def has_major_bump(title, messages):
     """Returns True or False, or None when there is no version evidence at all."""
     text = "\n".join([title, *messages])
@@ -121,9 +129,10 @@ def rule_reasons(*, pr_author, head_ref, title, files, commits, patch_for, fix_f
         reasons.append(f"{total} changed lines (limit {MAX_CHANGED_LINES}, lockfiles excluded)")
 
     owner = is_owner_pr(pr_author, commits)
+    trusted = is_genuine_dependabot(pr_author, commits) or owner
     for path, _ in files:
-        if is_workflow_path(path) and only_version_bumps(patch_for(path)):
-            continue  # moving an action already in use to a new version is low risk; adding one is not
+        if trusted and is_workflow_path(path) and only_version_bumps(patch_for(path)):
+            continue  # moving an action already in use to a new version is low risk when Dependabot or the owner did it
         for label, pattern in SENSITIVE_PATHS:
             if owner and label == "GitHub Actions or repository automation":
                 continue  # the owner's own workflow changes are not high risk

