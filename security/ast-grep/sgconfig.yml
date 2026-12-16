@@ -1,0 +1,4 @@
+# ast-grep project config for the repository security scan.
+# Run from the repo root: ast-grep scan -c security/ast-grep/sgconfig.yml
+ruleDirs:
+  - rules

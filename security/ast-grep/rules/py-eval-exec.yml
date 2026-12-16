@@ -1,0 +1,8 @@
+id: py-eval-exec
+language: Python
+severity: error
+message: Use of eval() or exec() on dynamic code. Parse the data with a safe parser (json, ast.literal_eval) instead.
+rule:
+  any:
+    - pattern: eval($$$ARGS)
+    - pattern: exec($$$ARGS)
