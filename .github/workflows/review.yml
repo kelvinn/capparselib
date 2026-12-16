@@ -82,7 +82,8 @@ jobs:
 
             Rate the risk of merging it. Rate by what the change touches and how large it is, as if it had no defects:
             a bug belongs in blocking_bugs and does not by itself raise the risk.
-            - high: very large changes; GitHub Actions or CI changes; anything touching authentication, sessions,
+            - high: very large changes; GitHub Actions or CI changes except a version bump of an action already in
+              use (low); anything touching authentication, sessions,
               secrets or permissions; database migrations; deployment or infrastructure; payments; agent
               instructions; publishing or packaging that changes what gets released to PyPI.
             - medium: changes behaviour in a way that is contained and easy to revert.

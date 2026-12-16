@@ -46,16 +46,21 @@ TEST_OR_CHECK_CONFIG = re.compile(
 # The publish job releases to PyPI whenever setup.py carries a version with no tag yet.
 VERSION_LINE = re.compile(r"^[+-]\s*version\s*=", re.MULTILINE)
 
-USES_LINE = re.compile(r"^[+-]\s*(-\s+)?uses:\s*[\w./-]+@[\w.-]+(\s+#.*)?\s*$")
+# `uses: owner/name@ref # comment`. Group 1 is "+" or "-", group 2 is the action.
+USES_LINE = re.compile(r"^([+-])\s*(?:-\s+)?uses:\s*([\w./-]+)@[\w.-]+(?:\s+#.*)?\s*$")
 
 
 def is_workflow_path(path):
     return path.startswith((".github/workflows/", ".github/actions/"))
 
 
-def only_uses_lines(patch):
-    """True when every added or removed line of a one-file patch is an action version pin."""
-    changed = []
+def only_version_bumps(patch):
+    """True when a one-file patch only moves existing actions to another version.
+
+    Every removed `uses:` line must pair with an added one for the same action. A new action, a
+    renamed action or any other kind of change makes this False.
+    """
+    added, removed = [], []
     in_hunk = False
     for line in patch.splitlines():
         if line.startswith("@@"):
@@ -63,8 +68,11 @@ def only_uses_lines(patch):
         elif line.startswith("diff --git"):
             in_hunk = False
         elif in_hunk and line.startswith(("+", "-")):
-            changed.append(line)
-    return bool(changed) and all(USES_LINE.match(line) for line in changed)
+            match = USES_LINE.match(line)
+            if not match:
+                return False
+            (added if match.group(1) == "+" else removed).append(match.group(2))
+    return bool(added) and sorted(added) == sorted(removed)
 
 
 def parse_numstat(raw):
@@ -79,14 +87,6 @@ def parse_numstat(raw):
     return files
 
 
-def is_genuine_dependabot(pr_author, commits):
-    return pr_author == DEPENDABOT and bool(commits) and all(
-        (c.get("author") or {}).get("login") == DEPENDABOT
-        and c.get("commit", {}).get("verification", {}).get("verified") is True
-        for c in commits
-    )
-
-
 OWNER = "kelvinn"
 
 
@@ -94,6 +94,14 @@ def is_owner_pr(pr_author, commits):
     """True when the PR and every commit are the owner's. Claude's commits go out under the owner's login."""
     return pr_author == OWNER and bool(commits) and all(
         (c.get("author") or {}).get("login") == OWNER for c in commits
+    )
+
+
+def is_genuine_dependabot(pr_author, commits):
+    return pr_author == DEPENDABOT and bool(commits) and all(
+        (c.get("author") or {}).get("login") == DEPENDABOT
+        and c.get("commit", {}).get("verification", {}).get("verified") is True
+        for c in commits
     )
 
 
@@ -120,11 +128,11 @@ def rule_reasons(*, pr_author, head_ref, title, files, commits, patch_for, fix_f
     if total > MAX_CHANGED_LINES:
         reasons.append(f"{total} changed lines (limit {MAX_CHANGED_LINES}, lockfiles excluded)")
 
-    genuine = is_genuine_dependabot(pr_author, commits)
     owner = is_owner_pr(pr_author, commits)
+    trusted = is_genuine_dependabot(pr_author, commits) or owner
     for path, _ in files:
-        if genuine and is_workflow_path(path) and only_uses_lines(patch_for(path)):
-            continue  # a plain action version bump; majors are caught below
+        if trusted and is_workflow_path(path) and only_version_bumps(patch_for(path)):
+            continue  # moving an action already in use to a new version is low risk when Dependabot or the owner did it
         for label, pattern in SENSITIVE_PATHS:
             if owner and label == "GitHub Actions or repository automation":
                 continue  # the owner's own workflow changes are not high risk
