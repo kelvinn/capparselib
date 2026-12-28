@@ -4,4 +4,4 @@ coverage
 coveralls>=4.1.0
 invoke
 twine
-chardet>=7.7.0
+chardet>=7.8.0
